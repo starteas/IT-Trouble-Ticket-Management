@@ -38,8 +38,6 @@ public class Login extends JFrame {
 		JButton btnExit = new JButton("Exit");
 
 		// constraints
-
-		lblStatus.setToolTipText("Contact help desk to unlock password");
 		lblUsername.setHorizontalAlignment(JLabel.CENTER);
 		lblPassword.setHorizontalAlignment(JLabel.CENTER);
  
@@ -59,8 +57,7 @@ public class Login extends JFrame {
 			public void actionPerformed(ActionEvent e) {
 				boolean admin = false;
 				count = count + 1;
-				// verify credentials of user (MAKE SURE TO CHANGE TO YOUR TABLE NAME BELOW)
-
+				// verify credentials of user
 				String query = "SELECT * FROM aadenso_users WHERE username = ? and password = ?;";
 				try (PreparedStatement stmt = conn.getConnection().prepareStatement(query)) {
 					stmt.setString(1, txtUname.getText());
@@ -71,13 +68,14 @@ public class Login extends JFrame {
 						new Tickets(admin, rs.getString("user")); //open Tickets file / GUI interface
 						setVisible(false); // HIDE THE FRAME
 						dispose(); // CLOSE OUT THE WINDOW
-					} else
+					} else {
 						lblStatus.setText("Try again! " + (3 - count) + " / 3 attempt(s) left");
 						if (count >= 3) {
 							lblStatus.setText("Maximum attempts reached. Exiting.");
 							btn.setEnabled(false);
-							btnExit.setEnabled(true);
+							btnExit.setToolTipText("Contact the help desk to unlock your account.");//Hover appears to show help message
 						}
+					}
 				} catch (SQLException ex) {
 					ex.printStackTrace();
 				}

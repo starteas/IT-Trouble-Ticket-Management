@@ -1,18 +1,12 @@
-## Getting Started
+# IT Trouble Ticket Management
 
-Welcome to the VS Code Java world. Here is a guideline to help you get started to write Java code in Visual Studio Code.
+A Java Swing desktop application for creating and managing IT support tickets. Users can log in, submit tickets with a description and severity, view tickets associated with their account, and update descriptions on their own tickets. Administrators can also update ticket severity, view all tickets, update ticket status and solutions, and delete tickets.
 
-## Folder Structure
+Ticket records are stored in a MySQL database and displayed in sortable-style JTable views. New tickets include a start date, an open status, and a blank solution; closing a ticket records its end date.
 
-The workspace contains two folders by default, where:
+## Project structure
 
-- `src`: the folder to maintain sources
-- `lib`: the folder to maintain dependencies
+- `src/javaapplication1/` - Java application source files
+- `lib/` - MySQL Connector/J dependency
 
-Meanwhile, the compiled output files will be generated in the `bin` folder by default.
-
-> If you want to customize the folder structure, open `.vscode/settings.json` and update the related settings there.
-
-## Dependency Management
-
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+The application entry point is `javaapplication1.Login`.

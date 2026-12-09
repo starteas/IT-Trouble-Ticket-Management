@@ -31,6 +31,7 @@ public class Tickets extends JFrame implements ActionListener {
 	// class level member objects
 	Dao dao = new Dao(); // for CRUD operations
 	private final String currentUsername;
+	private final boolean isAdmin;
 
 	// Main menu object items
 	private JMenu mnuFile = new JMenu("File");
@@ -39,13 +40,16 @@ public class Tickets extends JFrame implements ActionListener {
 
 	// Sub menu item objects for all Main menu item objects
 	JMenuItem mnuItemExit;
-	JMenuItem mnuItemUpdate;
+	JMenuItem mnuItemCloseTicket;
 	JMenuItem mnuItemDelete;
 	JMenuItem mnuItemViewAllTickets;
+	JMenuItem mnuItemUpdateSeverity;
 	JMenuItem mnuItemOpenTicket;
 	JMenuItem mnuItemViewTicket;
+	JMenuItem mnuItemEditTicketDescription;
 
 	public Tickets(boolean isAdmin, String username) {
+		this.isAdmin = isAdmin;
 		currentUsername = username;
 		mnuAdmin.setVisible(isAdmin);
 		createMenu();
@@ -63,9 +67,9 @@ public class Tickets extends JFrame implements ActionListener {
 		mnuFile.add(mnuItemExit);
 
 		// initialize first sub menu items for Admin main menu
-		mnuItemUpdate = new JMenuItem("Update Ticket");
+		mnuItemCloseTicket = new JMenuItem("Close Ticket");
 		// add to Admin main menu item
-		mnuAdmin.add(mnuItemUpdate);
+		mnuAdmin.add(mnuItemCloseTicket);
 
 		// initialize second sub menu items for Admin main menu
 		mnuItemDelete = new JMenuItem("Delete Ticket");
@@ -73,7 +77,13 @@ public class Tickets extends JFrame implements ActionListener {
 		mnuAdmin.add(mnuItemDelete);
 
 		mnuItemViewAllTickets = new JMenuItem("View All Tickets");
+		//add to Admin main menu item
 		mnuAdmin.add(mnuItemViewAllTickets);
+
+		// initialize third sub menu items for Admin main menu
+		mnuItemUpdateSeverity = new JMenuItem("Update Ticket Severity");
+		//add to Admin main menu item
+		mnuAdmin.add(mnuItemUpdateSeverity);
 
 		// initialize first sub menu item for Tickets main menu
 		mnuItemOpenTicket = new JMenuItem("Open Ticket");
@@ -85,27 +95,25 @@ public class Tickets extends JFrame implements ActionListener {
 		// add to Ticket Main menu item
 		mnuTickets.add(mnuItemViewTicket);
 
+		// initialize third sub menu item for Tickets main menu
+		mnuItemEditTicketDescription = new JMenuItem("Edit My Ticket Description");
+		// add to Ticket Main menu item
+		mnuTickets.add(mnuItemEditTicketDescription);
+
 		// initialize any more desired sub menu items below
 
 		/* Add action listeners for each desired menu item *************/
 		mnuItemExit.addActionListener(this);
-		mnuItemUpdate.addActionListener(this);
+		mnuItemCloseTicket.addActionListener(this);
 		mnuItemDelete.addActionListener(this);
 		mnuItemViewAllTickets.addActionListener(this);
+		mnuItemUpdateSeverity.addActionListener(this);
 		mnuItemOpenTicket.addActionListener(this);
 		mnuItemViewTicket.addActionListener(this);
-
-		 /*
-		  * continue implementing any other desired sub menu items (like 
-		  * for update and delete sub menus for example) with similar 
-		  * syntax & logic as shown above
-		 */
-
- 
+		mnuItemEditTicketDescription.addActionListener(this);
 	}
 
 	private void prepareGUI() {
-
 		// create JMenu bar
 		JMenuBar bar = new JMenuBar();
 		bar.add(mnuFile); // add main menu items in order, to JMenuBar
@@ -129,6 +137,7 @@ public class Tickets extends JFrame implements ActionListener {
 		setVisible(true);
 	}
 
+	//Welcome panel with instructions for users and admins
 	private JPanel createWelcomePanel() {
 		Color backgroundColor = new Color(255,192,203); // light pink color
 		JPanel panel = new JPanel(new BorderLayout(0, 16));
@@ -141,12 +150,14 @@ public class Tickets extends JFrame implements ActionListener {
 
 		String instructions = "Welcome to the Trouble Ticket Program.\n\n"
 				+ "Tickets menu\n"
-				+ "- Open Ticket: describe an issue and choose its severity. New tickets start with OPEN status.\n"
-				+ "- View Ticket: see tickets associated with your account.\n\n";
+				+ "- Open Ticket: describe an issue and choose its severity.\n"
+				+ "- View Ticket: see tickets associated with your account.\n"
+				+ "- Edit My Ticket Description: change the description of one of your tickets.\n\n";
 		if (mnuAdmin.isVisible()) {
 			instructions += "Admin menu\n"
 					+ "- View All Tickets: see every ticket in the system.\n"
-					+ "- Update Ticket: change a ticket's status and solution using its ID.\n"
+					+ "- Close Ticket: change a ticket's status and solution using its ID.\n"
+					+ "- Update Ticket Severity: change a ticket's severity using its ID.\n"
 					+ "- Delete Ticket: remove a ticket using its ID.\n\n";
 		}
 		instructions += "Choose an option from the menus above. Select File > Exit to close the program.";
@@ -163,8 +174,9 @@ public class Tickets extends JFrame implements ActionListener {
 	}
 
 	@Override
+	// Implementing the ActionListener interface for the menu items
 	public void actionPerformed(ActionEvent e) {
-		// implement actions for sub menu items
+		// Handle menu item actions based on the source of the event
 		if (e.getSource() == mnuItemExit) {
 			System.exit(0);
 		} else if (e.getSource() == mnuItemOpenTicket) {
@@ -174,6 +186,7 @@ public class Tickets extends JFrame implements ActionListener {
 				return;
 			}
 
+			//Severity selection dialog with error handling for no selection
 			JComboBox<String> severityOptions = new JComboBox<>(new String[] { "LOW", "MEDIUM", "HIGH" });
 			severityOptions.setSelectedIndex(-1);
 			int severityChoice = JOptionPane.showConfirmDialog(this, severityOptions,
@@ -204,7 +217,7 @@ public class Tickets extends JFrame implements ActionListener {
 						"Database error", JOptionPane.ERROR_MESSAGE);
 			}
 		}
-
+		//Error handling for viewing tickets, editing ticket descriptions, updating tickets, and deleting tickets
 		else if (e.getSource() == mnuItemViewTicket || e.getSource() == mnuItemViewAllTickets) {
 			try {
 				displayTickets(e.getSource() == mnuItemViewAllTickets);
@@ -214,7 +227,43 @@ public class Tickets extends JFrame implements ActionListener {
 						"Database error", JOptionPane.ERROR_MESSAGE);
 			}
 		}
-		else if (e.getSource() == mnuItemUpdate) {
+		//Editing ticket descriptions with error handling for invalid ticket IDs and empty descriptions
+		else if (e.getSource() == mnuItemEditTicketDescription) {
+			String idInput = JOptionPane.showInputDialog(this, "Enter the ID of your ticket to edit:");
+			if (idInput == null) {
+				return;
+			}
+
+			try {
+				int ticketId = Integer.parseInt(idInput);
+				JTextArea descriptionInput = new JTextArea(6, 30);
+				descriptionInput.setLineWrap(true);
+				descriptionInput.setWrapStyleWord(true);
+				int choice = JOptionPane.showConfirmDialog(this, new JScrollPane(descriptionInput),
+						"Enter the new ticket description", JOptionPane.OK_CANCEL_OPTION,
+						JOptionPane.PLAIN_MESSAGE);
+				if (choice != JOptionPane.OK_OPTION) {
+					return;
+				}
+
+				String description = descriptionInput.getText().trim();
+				if (description.isEmpty()) {
+					JOptionPane.showMessageDialog(this, "Ticket description cannot be empty.");
+					return;
+				}
+
+				boolean updated = dao.updateTicketDescriptionForUser(ticketId, currentUsername, description);
+				JOptionPane.showMessageDialog(this,
+						updated ? "Ticket description updated." : "No ticket found with that ID in your account.");
+			} catch (NumberFormatException ex) {
+				JOptionPane.showMessageDialog(this, "Ticket ID must be a number.");
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this, "Could not update ticket description: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
+		// Closing tickets for admin users
+		else if (e.getSource() == mnuItemCloseTicket && isAdmin) {
 			String idInput = JOptionPane.showInputDialog(this, "Enter the ticket ID to update:");
 			if (idInput == null) {
 				return;
@@ -242,12 +291,46 @@ public class Tickets extends JFrame implements ActionListener {
 						"Database error", JOptionPane.ERROR_MESSAGE);
 			}
 		}
+		// Admin updating ticket severity + Error handling for updating ticket severity
+		else if (e.getSource() == mnuItemUpdateSeverity && isAdmin) {
+			String idInput = JOptionPane.showInputDialog(this, "Enter the ticket ID to update:");
+			if (idInput == null) {
+				return;
+			}
+
+			try {
+				int ticketId = Integer.parseInt(idInput);
+				JComboBox<String> severityOptions = new JComboBox<>(new String[] { "LOW", "MEDIUM", "HIGH" });
+				severityOptions.setSelectedIndex(-1);
+				int choice = JOptionPane.showConfirmDialog(this, severityOptions,
+						"Select the new ticket severity", JOptionPane.OK_CANCEL_OPTION,
+						JOptionPane.QUESTION_MESSAGE);
+				if (choice != JOptionPane.OK_OPTION) {
+					return;
+				}
+
+				String severity = (String) severityOptions.getSelectedItem();
+				if (severity == null) {
+					JOptionPane.showMessageDialog(this, "Please select a ticket severity.");
+					return;
+				}
+
+				boolean updated = dao.updateTicketSeverity(ticketId, severity);
+				JOptionPane.showMessageDialog(this,
+						updated ? "Ticket severity updated." : "No ticket found with that ID.");
+			} catch (NumberFormatException ex) {
+				JOptionPane.showMessageDialog(this, "Ticket ID must be a number.");
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this, "Could not update ticket severity: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
 		else if (e.getSource() == mnuItemDelete) {
 			String idInput = JOptionPane.showInputDialog(this, "Enter the ticket ID to delete:");
 			if (idInput == null) {
 				return;
 			}
-
+            // Error handling for deleting tickets
 			try {
 				int ticketId = Integer.parseInt(idInput);
 				int confirm = JOptionPane.showConfirmDialog(this,
@@ -269,17 +352,16 @@ public class Tickets extends JFrame implements ActionListener {
 		}
 
 	}
-
+	// Method to display tickets in a JTable within a JScrollPane
 	private void displayTickets(boolean allTickets) throws SQLException {
-		JTable table = new JTable(allTickets
-				? dao.readRecords()
-				: dao.readRecordsForUser(currentUsername));
+		JTable table = new JTable(allTickets ? dao.readRecords(): dao.readRecordsForUser(currentUsername));
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 		for (int column = 0; column < table.getColumnCount(); column++) {
 			String columnName = table.getColumnName(column);
 			if ("ticket_desc".equalsIgnoreCase(columnName)) {
 				table.getColumnModel().getColumn(column).setPreferredWidth(260);
 				table.getColumnModel().getColumn(column).setCellRenderer(new WrappingTextRenderer());
+				
 			} else if ("start_date".equalsIgnoreCase(columnName) || "end_date".equalsIgnoreCase(columnName)) {
 				table.getColumnModel().getColumn(column).setPreferredWidth(130);
 			} else if ("solution".equalsIgnoreCase(columnName)) {
@@ -288,6 +370,7 @@ public class Tickets extends JFrame implements ActionListener {
 				table.getColumnModel().getColumn(column).setPreferredWidth(90);
 			}
 		}
+		// Adjust row heights to fit wrapped text in the ticket_desc column
 		for (int row = 0; row < table.getRowCount(); row++) {
 			int rowHeight = table.getRowHeight();
 			for (int column = 0; column < table.getColumnCount(); column++) {
@@ -306,7 +389,7 @@ public class Tickets extends JFrame implements ActionListener {
 		} else {
 			JOptionPane optionPane = new JOptionPane(scrollPane, JOptionPane.PLAIN_MESSAGE);
 			JDialog dialog = optionPane.createDialog(this, allTickets ? "All Tickets" : "My Tickets");
-			dialog.setModal(false);
+			dialog.setModalityType(JDialog.ModalityType.MODELESS);
 			dialog.setResizable(true);
 			dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 			dialog.pack();
@@ -314,7 +397,7 @@ public class Tickets extends JFrame implements ActionListener {
 			dialog.setVisible(true);
 		}
 	}
-
+	// Custom TableCellRenderer to wrap text in the ticket_desc column
 	private static class WrappingTextRenderer extends JTextArea implements TableCellRenderer {
 		private static final long serialVersionUID = 1L;
 
@@ -323,7 +406,7 @@ public class Tickets extends JFrame implements ActionListener {
 			setWrapStyleWord(true);
 			setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 		}
-
+		// Implementing the TableCellRenderer interface
 		@Override
 		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
 				boolean hasFocus, int row, int column) {

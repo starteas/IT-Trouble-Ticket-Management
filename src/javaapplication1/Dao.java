@@ -156,6 +156,28 @@ public class Dao {
 		}
 	}
 
+	public boolean updateTicketDescriptionForUser(int ticketId, String username, String description)
+			throws SQLException {
+		String sql = "UPDATE aadenso_tickets SET ticket_desc = ? WHERE tid = ? AND `user` = ?";
+		try (Connection connection = getConnection();
+				PreparedStatement update = connection.prepareStatement(sql)) {
+			update.setString(1, description);
+			update.setInt(2, ticketId);
+			update.setString(3, username);
+			return update.executeUpdate() > 0;
+		}
+	}
+
+	public boolean updateTicketSeverity(int ticketId, String severity) throws SQLException {
+		String sql = "UPDATE aadenso_tickets SET severity = ? WHERE tid = ?";
+		try (Connection connection = getConnection();
+				PreparedStatement update = connection.prepareStatement(sql)) {
+			update.setString(1, severity);
+			update.setInt(2, ticketId);
+			return update.executeUpdate() > 0;
+		}
+	}
+
 	public boolean deleteRecords(int ticketId) throws SQLException {
 		String sql = "DELETE FROM aadenso_tickets WHERE tid = ?";
 		try (Connection connection = getConnection();

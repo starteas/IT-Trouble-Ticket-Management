@@ -73,7 +73,7 @@ public class Login extends JFrame {
 						if (count >= 3) {
 							lblStatus.setText("Maximum attempts reached. Exiting.");
 							btn.setEnabled(false);
-							btnExit.setToolTipText("Contact the help desk to unlock your account.");//Hover appears to show help message
+							btnExit.setToolTipText("Contact the help desk to unlock your account.");//Hover appears to show help messager
 						}
 					}
 				} catch (SQLException ex) {

@@ -143,7 +143,7 @@ public class Dao {
 	}
 
 	public boolean updateRecords(int ticketId, String ticketStatus, String solution) throws SQLException {
-		String sql = "UPDATE aadenso_tickets SET status = ?, solution = ?, "
+		String sql = "UPDATE aadenso_tickets SET start_date = start_date, status = ?, solution = ?, "
 				+ "end_date = CASE WHEN UPPER(TRIM(?)) = 'CLOSED' "
 				+ "THEN CURRENT_TIMESTAMP ELSE end_date END WHERE tid = ?";
 		try (Connection connection = getConnection();

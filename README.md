@@ -10,3 +10,6 @@ Ticket records are stored in a MySQL database and displayed in sortable-style JT
 - `lib/` - MySQL Connector/J dependency
 
 The application entry point is `javaapplication1.Login`.
+
+## Application Users
+You can find a list of available users in `aadenso_users.csv`

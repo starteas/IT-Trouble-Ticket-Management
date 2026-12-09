@@ -1,3 +1,13 @@
 {
-    "java.debug.settings.onBuildFailureProceed": true
+    "java.debug.settings.onBuildFailureProceed": true,
+    "java.project.sourcePaths": ["src"],
+    "java.project.outputPath": "bin",
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar"
+    ],
+    "code-runner.cwd": "$workspaceRoot",
+    "code-runner.runInTerminal": true,
+    "code-runner.executorMap": {
+        "java": "Set-Location \"$workspaceRoot\"; javac -cp \"lib\\mysql-connector-j-26.10.0.jar\" -d bin src\\javaapplication1\\DBConnect.java src\\javaapplication1\\Dao.java src\\javaapplication1\\Login.java src\\javaapplication1\\Tickets.java src\\javaapplication1\\ticketsJTable.java; if ($LASTEXITCODE -eq 0) { java -cp \"bin;lib\\mysql-connector-j-26.10.0.jar\" javaapplication1.Login }"
+    }
 }

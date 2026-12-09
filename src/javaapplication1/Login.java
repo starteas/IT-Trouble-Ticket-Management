@@ -6,8 +6,6 @@ import java.awt.event.ActionListener;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-
-//controls-label text fields, button
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -70,11 +68,16 @@ public class Login extends JFrame {
 					ResultSet rs = stmt.executeQuery();
 					if (rs.next()) {
 						admin = "admin".equalsIgnoreCase(rs.getString("username"));
-						new Tickets(admin); //open Tickets file / GUI interface
+						new Tickets(admin, rs.getString("user")); //open Tickets file / GUI interface
 						setVisible(false); // HIDE THE FRAME
 						dispose(); // CLOSE OUT THE WINDOW
 					} else
 						lblStatus.setText("Try again! " + (3 - count) + " / 3 attempt(s) left");
+						if (count >= 3) {
+							lblStatus.setText("Maximum attempts reached. Exiting.");
+							btn.setEnabled(false);
+							btnExit.setEnabled(true);
+						}
 				} catch (SQLException ex) {
 					ex.printStackTrace();
 				}

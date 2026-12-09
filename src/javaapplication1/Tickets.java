@@ -1,0 +1,245 @@
+package javaapplication1;
+
+import java.awt.Color;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.sql.SQLException;
+
+import javax.swing.JFrame;
+import javax.swing.JComboBox;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+
+@SuppressWarnings("serial")
+public class Tickets extends JFrame implements ActionListener {
+
+	// class level member objects
+	Dao dao = new Dao(); // for CRUD operations
+	private final String currentUsername;
+
+	// Main menu object items
+	private JMenu mnuFile = new JMenu("File");
+	private JMenu mnuAdmin = new JMenu("Admin");
+	private JMenu mnuTickets = new JMenu("Tickets");
+
+	// Sub menu item objects for all Main menu item objects
+	JMenuItem mnuItemExit;
+	JMenuItem mnuItemUpdate;
+	JMenuItem mnuItemDelete;
+	JMenuItem mnuItemViewAllTickets;
+	JMenuItem mnuItemOpenTicket;
+	JMenuItem mnuItemViewTicket;
+
+	public Tickets(boolean isAdmin, String username) {
+		currentUsername = username;
+		mnuAdmin.setVisible(isAdmin);
+		createMenu();
+		prepareGUI();
+
+	}
+
+	private void createMenu() {
+
+		/* Initialize sub menu items **************************************/
+
+		// initialize sub menu item for File main menu
+		mnuItemExit = new JMenuItem("Exit");
+		// add to File main menu item
+		mnuFile.add(mnuItemExit);
+
+		// initialize first sub menu items for Admin main menu
+		mnuItemUpdate = new JMenuItem("Update Ticket");
+		// add to Admin main menu item
+		mnuAdmin.add(mnuItemUpdate);
+
+		// initialize second sub menu items for Admin main menu
+		mnuItemDelete = new JMenuItem("Delete Ticket");
+		// add to Admin main menu item
+		mnuAdmin.add(mnuItemDelete);
+
+		mnuItemViewAllTickets = new JMenuItem("View All Tickets");
+		mnuAdmin.add(mnuItemViewAllTickets);
+
+		// initialize first sub menu item for Tickets main menu
+		mnuItemOpenTicket = new JMenuItem("Open Ticket");
+		// add to Ticket Main menu item
+		mnuTickets.add(mnuItemOpenTicket);
+
+		// initialize second sub menu item for Tickets main menu
+		mnuItemViewTicket = new JMenuItem("View Ticket");
+		// add to Ticket Main menu item
+		mnuTickets.add(mnuItemViewTicket);
+
+		// initialize any more desired sub menu items below
+
+		/* Add action listeners for each desired menu item *************/
+		mnuItemExit.addActionListener(this);
+		mnuItemUpdate.addActionListener(this);
+		mnuItemDelete.addActionListener(this);
+		mnuItemViewAllTickets.addActionListener(this);
+		mnuItemOpenTicket.addActionListener(this);
+		mnuItemViewTicket.addActionListener(this);
+
+		 /*
+		  * continue implementing any other desired sub menu items (like 
+		  * for update and delete sub menus for example) with similar 
+		  * syntax & logic as shown above
+		 */
+
+ 
+	}
+
+	private void prepareGUI() {
+
+		// create JMenu bar
+		JMenuBar bar = new JMenuBar();
+		bar.add(mnuFile); // add main menu items in order, to JMenuBar
+		bar.add(mnuAdmin);
+		bar.add(mnuTickets);
+		// add menu bar components to frame
+		setJMenuBar(bar);
+
+		addWindowListener(new WindowAdapter() {
+			// define a window close operation
+			public void windowClosing(WindowEvent wE) {
+				System.exit(0);
+			}
+		});
+		// set frame options
+		setSize(400, 400);
+		getContentPane().setBackground(Color.LIGHT_GRAY);
+		setLocationRelativeTo(null);
+		setVisible(true);
+	}
+
+	@Override
+	public void actionPerformed(ActionEvent e) {
+		// implement actions for sub menu items
+		if (e.getSource() == mnuItemExit) {
+			System.exit(0);
+		} else if (e.getSource() == mnuItemOpenTicket) {
+
+			String ticketDesc = JOptionPane.showInputDialog(null, "Enter a ticket description");
+			if (ticketDesc == null) {
+				return;
+			}
+
+			JComboBox<String> severityOptions = new JComboBox<>(new String[] { "LOW", "MEDIUM", "HIGH" });
+			severityOptions.setSelectedIndex(-1);
+			int severityChoice = JOptionPane.showConfirmDialog(this, severityOptions,
+					"Select ticket severity", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+			if (severityChoice != JOptionPane.OK_OPTION) {
+				return;
+			}
+
+			String severity = (String) severityOptions.getSelectedItem();
+			if (severity == null) {
+				JOptionPane.showMessageDialog(this, "Please select a ticket severity.");
+				return;
+			}
+
+			// insert ticket information to database
+			try {
+				int id = dao.insertRecords(currentUsername, ticketDesc, severity, "OPEN");
+				if (id != 0) {
+					System.out.println("Ticket ID : " + id + " created successfully!!!");
+					JOptionPane.showMessageDialog(this,
+							"Ticket id: " + id + " created for " + currentUsername);
+				} else {
+					JOptionPane.showMessageDialog(this, "Ticket was saved, but no generated ID was returned.");
+				}
+			} catch (SQLException ex) {
+				ex.printStackTrace();
+				JOptionPane.showMessageDialog(this, "Could not save ticket: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
+
+		else if (e.getSource() == mnuItemViewTicket || e.getSource() == mnuItemViewAllTickets) {
+			try {
+				displayTickets(e.getSource() == mnuItemViewAllTickets);
+			} catch (SQLException ex) {
+				ex.printStackTrace();
+				JOptionPane.showMessageDialog(this, "Could not load tickets: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
+		else if (e.getSource() == mnuItemUpdate) {
+			String idInput = JOptionPane.showInputDialog(this, "Enter the ticket ID to update:");
+			if (idInput == null) {
+				return;
+			}
+
+			try {
+				int ticketId = Integer.parseInt(idInput);
+				String status = JOptionPane.showInputDialog(this, "Enter the new status:");
+				if (status == null) {
+					return;
+				}
+
+				String solution = JOptionPane.showInputDialog(this, "Enter the solution:");
+				if (solution == null) {
+					return;
+				}
+
+				boolean updated = dao.updateRecords(ticketId, status, solution);
+				JOptionPane.showMessageDialog(this,
+						updated ? "Ticket updated." : "No ticket found with that ID.");
+			} catch (NumberFormatException ex) {
+				JOptionPane.showMessageDialog(this, "Ticket ID must be a number.");
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this, "Could not update ticket: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
+		else if (e.getSource() == mnuItemDelete) {
+			String idInput = JOptionPane.showInputDialog(this, "Enter the ticket ID to delete:");
+			if (idInput == null) {
+				return;
+			}
+
+			try {
+				int ticketId = Integer.parseInt(idInput);
+				int confirm = JOptionPane.showConfirmDialog(this,
+						"Delete ticket " + ticketId + "?",
+						"Confirm deletion",
+						JOptionPane.YES_NO_OPTION);
+
+				if (confirm == JOptionPane.YES_OPTION) {
+					boolean deleted = dao.deleteRecords(ticketId);
+					JOptionPane.showMessageDialog(this,
+							deleted ? "Ticket deleted." : "No ticket found with that ID.");
+				}
+			} catch (NumberFormatException ex) {
+				JOptionPane.showMessageDialog(this, "Ticket ID must be a number.");
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this, "Could not delete ticket: " + ex.getMessage(),
+						"Database error", JOptionPane.ERROR_MESSAGE);
+			}
+		}
+
+	}
+
+	private void displayTickets(boolean allTickets) throws SQLException {
+		JTable table = new JTable(allTickets
+				? dao.readRecords()
+				: dao.readRecordsForUser(currentUsername));
+		JScrollPane scrollPane = new JScrollPane(table);
+		scrollPane.setPreferredSize(new java.awt.Dimension(700, 300));
+
+		if (table.getRowCount() == 0) {
+			JOptionPane.showMessageDialog(this,
+					allTickets ? "No tickets were found." : "No tickets were found for " + currentUsername + ".");
+		} else {
+			JOptionPane.showMessageDialog(this, scrollPane,
+					allTickets ? "All Tickets" : "My Tickets", JOptionPane.PLAIN_MESSAGE);
+		}
+	}
+
+}

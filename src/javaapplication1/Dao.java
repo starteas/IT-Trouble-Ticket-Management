@@ -17,6 +17,10 @@ import javax.swing.table.DefaultTableModel;
 public class Dao {
 	// instance fields
 	private final DBConnect dbConnect;
+	private static final String TICKET_SELECT = "SELECT tid, `user`, ticket_desc, "
+			+ "DATE_FORMAT(start_date, '%Y-%m-%d %H:%i:%s') AS start_date, "
+			+ "DATE_FORMAT(end_date, '%Y-%m-%d %H:%i:%s') AS end_date, "
+			+ "severity, status, solution FROM aadenso_tickets";
 
 	// constructor
 	public Dao() {
@@ -122,13 +126,13 @@ public class Dao {
 	public DefaultTableModel readRecords() throws SQLException {
 		try (Connection connection = getConnection();
 				Statement query = connection.createStatement();
-				ResultSet results = query.executeQuery("SELECT * FROM aadenso_tickets")) {
+				ResultSet results = query.executeQuery(TICKET_SELECT)) {
 			return ticketsJTable.buildTableModel(results);
 		}
 	}
 
 	public DefaultTableModel readRecordsForUser(String username) throws SQLException {
-		String sql = "SELECT * FROM aadenso_tickets WHERE `user` = ?";
+		String sql = TICKET_SELECT + " WHERE `user` = ?";
 		try (Connection connection = getConnection();
 				PreparedStatement query = connection.prepareStatement(sql)) {
 			query.setString(1, username);

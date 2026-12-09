@@ -1,20 +1,29 @@
 package javaapplication1;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.SQLException;
-
-import javax.swing.JFrame;
+import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
+import javax.swing.table.TableCellRenderer;
 
 @SuppressWarnings("serial")
 public class Tickets extends JFrame implements ActionListener {
@@ -102,8 +111,10 @@ public class Tickets extends JFrame implements ActionListener {
 		bar.add(mnuFile); // add main menu items in order, to JMenuBar
 		bar.add(mnuAdmin);
 		bar.add(mnuTickets);
+		Color backgroundColor = new Color(255,192,203); // light pink color
 		// add menu bar components to frame
 		setJMenuBar(bar);
+		add(createWelcomePanel(), BorderLayout.CENTER);
 
 		addWindowListener(new WindowAdapter() {
 			// define a window close operation
@@ -112,10 +123,43 @@ public class Tickets extends JFrame implements ActionListener {
 			}
 		});
 		// set frame options
-		setSize(400, 400);
-		getContentPane().setBackground(Color.LIGHT_GRAY);
+		setSize(600, 450);
+		getContentPane().setBackground(backgroundColor);
 		setLocationRelativeTo(null);
 		setVisible(true);
+	}
+
+	private JPanel createWelcomePanel() {
+		Color backgroundColor = new Color(255,192,203); // light pink color
+		JPanel panel = new JPanel(new BorderLayout(0, 16));
+		panel.setBorder(BorderFactory.createEmptyBorder(32, 36, 32, 36));
+		panel.setBackground(backgroundColor);
+
+		JLabel greeting = new JLabel("Welcome, " + currentUsername + "!", SwingConstants.CENTER);
+		greeting.setFont(greeting.getFont().deriveFont(Font.BOLD, 22f));
+		panel.add(greeting, BorderLayout.NORTH);
+
+		String instructions = "Welcome to the Trouble Ticket Program.\n\n"
+				+ "Tickets menu\n"
+				+ "- Open Ticket: describe an issue and choose its severity. New tickets start with OPEN status.\n"
+				+ "- View Ticket: see tickets associated with your account.\n\n";
+		if (mnuAdmin.isVisible()) {
+			instructions += "Admin menu\n"
+					+ "- View All Tickets: see every ticket in the system.\n"
+					+ "- Update Ticket: change a ticket's status and solution using its ID.\n"
+					+ "- Delete Ticket: remove a ticket using its ID.\n\n";
+		}
+		instructions += "Choose an option from the menus above. Select File > Exit to close the program.";
+
+		JTextArea helpText = new JTextArea(instructions);
+		helpText.setEditable(false);
+		helpText.setFocusable(false);
+		helpText.setLineWrap(true);
+		helpText.setWrapStyleWord(true);
+		helpText.setOpaque(false);
+		helpText.setFont(helpText.getFont().deriveFont(15f));
+		panel.add(helpText, BorderLayout.CENTER);
+		return panel;
 	}
 
 	@Override
@@ -230,15 +274,65 @@ public class Tickets extends JFrame implements ActionListener {
 		JTable table = new JTable(allTickets
 				? dao.readRecords()
 				: dao.readRecordsForUser(currentUsername));
+		table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+		for (int column = 0; column < table.getColumnCount(); column++) {
+			String columnName = table.getColumnName(column);
+			if ("ticket_desc".equalsIgnoreCase(columnName)) {
+				table.getColumnModel().getColumn(column).setPreferredWidth(260);
+				table.getColumnModel().getColumn(column).setCellRenderer(new WrappingTextRenderer());
+			} else if ("start_date".equalsIgnoreCase(columnName) || "end_date".equalsIgnoreCase(columnName)) {
+				table.getColumnModel().getColumn(column).setPreferredWidth(130);
+			} else if ("solution".equalsIgnoreCase(columnName)) {
+				table.getColumnModel().getColumn(column).setPreferredWidth(180);
+			} else {
+				table.getColumnModel().getColumn(column).setPreferredWidth(90);
+			}
+		}
+		for (int row = 0; row < table.getRowCount(); row++) {
+			int rowHeight = table.getRowHeight();
+			for (int column = 0; column < table.getColumnCount(); column++) {
+				Component cell = table.prepareRenderer(table.getCellRenderer(row, column), row, column);
+				rowHeight = Math.max(rowHeight, cell.getPreferredSize().height);
+			}
+			table.setRowHeight(row, rowHeight);
+		}
+
 		JScrollPane scrollPane = new JScrollPane(table);
-		scrollPane.setPreferredSize(new java.awt.Dimension(700, 300));
+		scrollPane.setPreferredSize(new java.awt.Dimension(1050, 500));
 
 		if (table.getRowCount() == 0) {
 			JOptionPane.showMessageDialog(this,
 					allTickets ? "No tickets were found." : "No tickets were found for " + currentUsername + ".");
 		} else {
-			JOptionPane.showMessageDialog(this, scrollPane,
-					allTickets ? "All Tickets" : "My Tickets", JOptionPane.PLAIN_MESSAGE);
+			JOptionPane optionPane = new JOptionPane(scrollPane, JOptionPane.PLAIN_MESSAGE);
+			JDialog dialog = optionPane.createDialog(this, allTickets ? "All Tickets" : "My Tickets");
+			dialog.setModal(false);
+			dialog.setResizable(true);
+			dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+			dialog.pack();
+			dialog.setLocationRelativeTo(this);
+			dialog.setVisible(true);
+		}
+	}
+
+	private static class WrappingTextRenderer extends JTextArea implements TableCellRenderer {
+		private static final long serialVersionUID = 1L;
+
+		WrappingTextRenderer() {
+			setLineWrap(true);
+			setWrapStyleWord(true);
+			setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+		}
+
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+				boolean hasFocus, int row, int column) {
+			setText(value == null ? "" : value.toString());
+			setFont(table.getFont());
+			setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+			setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
+			setSize(table.getColumnModel().getColumn(column).getWidth(), Short.MAX_VALUE);
+			return this;
 		}
 	}
 
